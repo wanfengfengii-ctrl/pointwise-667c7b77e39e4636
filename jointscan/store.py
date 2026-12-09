@@ -61,7 +61,8 @@ class Store:
         with self.gate:
             self.ensure_open()
             selected = archive.prepare(self.catalog, lo, hi)
-            edit = Move(self.serial + 1, lo, hi)
+            rows = tuple(position for _point, position in selected)
+            edit = Move(self.serial + 1, lo, hi, rows)
             self._commit(edit)
             archive.accept(self.catalog, selected)
             return edit.seq
@@ -76,13 +77,13 @@ class Store:
     def compact(self):
         consolidate(self)
 
-    def publish_pack(self, inputs, rows):
+    def publish_pack(self, inputs, rows, sources=()):
         with self.gate:
             self.ensure_open()
-            edit = Pack(self.serial + 1, inputs, rows)
+            edit = Pack(self.serial + 1, inputs, rows, tuple(sources))
             self._commit(edit)
             self.inventory.replace(inputs, rows)
-            self.catalog.relocate(inputs, rows)
+            self.catalog.relocate(inputs, rows, edit.sources)
             self.pins.retire(inputs)
 
     def payload_bytes(self):

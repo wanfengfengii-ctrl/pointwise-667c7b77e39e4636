@@ -25,8 +25,11 @@ def reconstruct(journal, disk):
             row = edit.row
             catalog.assign(row.group, row.point, row)
         elif isinstance(edit, Pack):
-            catalog.relocate(edit.inputs, edit.output)
+            catalog.relocate(edit.inputs, edit.output, edit.sources)
         elif isinstance(edit, Move):
-            archive.restore(catalog, edit, inventory)
+            if edit.rows is not None:
+                archive.accept_recorded(catalog, edit)
+            else:
+                archive.restore(catalog, edit, inventory)
     disk.remove_orphans(inventory.runs)
     return serial, inventory, catalog
